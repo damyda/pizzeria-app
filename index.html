@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pizzería - Control de Stock y Ventas</title>
+  <style>
+    /* Estilos básicos y un poco profesionales */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #fceabb, #f8b500);
+      margin: 0; padding: 20px;
+      color: #333;
+    }
+    h1, h2 {
+      text-align: center;
+      color: #3a3a3a;
+      margin-bottom: 10px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 12px rgba(0,0,0,0.1);
+    }
+    label {
+      font-weight: 600;
+    }
+    select, input[type="number"] {
+      padding: 6px 10px;
+      margin: 5px 0 15px 0;
+      width: 100%;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    button {
+      background-color: #f8b500;
+      border: none;
+      padding: 10px 20px;
+      cursor: pointer;
+      font-weight: 700;
+      border-radius: 4px;
+      transition: background-color 0.3s ease;
+      color: #fff;
+      font-size: 1rem;
+      margin-top: 10px;
+    }
+    button:hover {
+      background-color: #d99800;
+    }
+    .flex-row {
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    .flex-column {
+      flex: 1;
+      min-width: 220px;
+    }
+    ul {
+      list-style: none;
+      padding-left: 0;
+      max-height: 200px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      background: #fafafa;
+    }
+    ul li {
+      padding: 6px 12px;
+      border-bottom: 1px solid #eee;
+    }
+    ul li:last-child {
+      border-bottom: none;
+    }
+    #listaEmpanadasCantidad div {
+      margin-bottom: 8px;
+    }
+    #reporteFinal {
+      margin-top: 20px;
+      background: #fffae6;
+      border: 1px solid #f8b500;
+      padding: 15px;
+      border-radius: 6px;
+      white-space: pre-wrap;
+      font-family: monospace;
+      max-height: 300px;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Pizzería - Control de Stock y Ventas</h1>
+
+    <div>
+      <label for="tipoProducto">Seleccionar producto:</label>
+      <select id="tipoProducto">
+        <option value="pizza">Pizza</option>
+        <option value="empanada">Empanada</option>
+        <option value="faina">Fainá</option>
+      </select>
+    </div>
+
+    <div>
+      <label for="gusto">Seleccionar gusto:</label>
+      <select id="gusto"></select>
+    </div>
+
+    <div id="cantidadContainer">
+      <label for="cantidad">Cantidad:</label>
+      <input type="number" id="cantidad" min="1" value="1" />
+    </div>
+
+    <div id="listaEmpanadasCantidad" style="display:none;">
+      <!-- Inputs para surtido empanadas -->
+    </div>
+
+    <button id="btnRegistrar">Registrar venta</button>
+    <button id="btnReporteFinal">Cerrar jornada y mostrar reporte</button>
+
+    <h2>Ventas del día</h2>
+    <ul id="listaVentas"></ul>
+
+    <h2>Stock disponible</h2>
+    <ul id="listaStock"></ul>
+
+    <div id="reporteFinal"></div>
+  </div>
+
+  <script>
+    // STOCK inicial en gramos, ml o unidades
+    const stock = {
+      harina: 10000,
+      levadura: 500,
+      sal: 500,
+      aceite_oliva: 1000,
+      salsa: 5000,
+      muzzarella: 8000,
+      jamon: 3000,
+      morron: 1500,
+      cebolla: 1000,
+      rucula: 500,
+      crudo: 1000,
+      panceta: 1500,
+      cheddar: 1500,
+      salchicha: 1000,
+      ajo: 200,
+      oregano: 200,
+      aceitunas: 1000,
+      huevo: 20,
+      roquefort: 1000,
+      provolone: 1000,
+      parmesano: 1000,
+      alioli: 500,
+      acelga: 800,
+      tomate: 1000,
+      longaniza: 1000,
+      choclo: 800,
+      salsa_blanca: 400,
+      grasa: 300,
+      agua: 3000,
+    };
+    const stockMinimo = {
+  harina: 1000,
+  levadura: 50,
+  sal: 50,
+  aceite_oliva: 100,
+  salsa: 500,
+  muzzarella: 800,
+  jamon: 300,
+  morron: 200,
+  cebolla: 100,
+  rucula: 50,
+  crudo: 100,
+  panceta: 150,
+  cheddar: 150,
+  salchicha: 100,
+  ajo: 20,
+  oregano: 20,
+  aceitunas: 100,
+  huevo: 5,
+  roquefort: 100,
+  provolone: 100,
+  parmesano: 100,
+  alioli: 50,
+  acelga: 100,
+  tomate: 100,
+  longaniza: 100,
+  choclo: 80,
+  salsa_blanca: 40,
+  grasa: 30,
+  agua: 500,
+};
+
+
+    const unidades = {
+      harina: "g",
+      levadura: "g",
+      sal: "g",
+      aceite_oliva: "ml",
+      salsa: "g",
+      muzzarella: "g",
+      jamon: "g",
+      morron: "g",
+      cebolla: "g",
+      rucula: "g",
+      crudo: "g",
+      panceta: "g",
+      cheddar: "g",
+      salchicha: "g",
+      ajo: "g",
+      oregano: "g",
+      aceitunas: "g",
+      huevo: "unidades",
+      roquefort: "g",
+      provolone: "g",
+      parmesano: "g",
+      alioli: "g",
+      acelga: "g",
+      tomate: "g",
+      longaniza: "g",
+      choclo: "g",
+      salsa_blanca: "g",
+      grasa: "g",
+      agua: "ml",
+   
+    };
+
+    // Receta base masa (para todas las pizzas y empanadas)
+    const recetaMasa = {
+      harina: 250,
+      levadura: 5,
+      sal: 5,
+      aceite_oliva: 10,
+      agua: 150,  // un poco de agua para masa
+      grasa: 10   // grasa para empanadas
+    };
+
+    // Recetas PIZZAS
+    const recetasPizza = {
+      muzzarella: { salsa: 100, muzzarella: 300 },
+      jamon_y_morrones: { salsa: 100, muzzarella: 250, jamon: 150, morron: 80 },
+      fugazzeta: { muzzarella: 300, cebolla: 100 },
+      calabresa: { salsa: 100, muzzarella: 250, longaniza: 100 },
+      rucula_y_crudo: { salsa: 100, muzzarella: 250, rucula: 40, crudo: 80 },
+      panceta_y_cheddar: { salsa: 100, muzzarella: 200, panceta: 80, cheddar: 100 },
+      muzza_y_salchichas: { salsa: 100, muzzarella: 250, salchicha: 100 },
+      cancha: { salsa: 100, muzzarella: 250, ajo: 5, oregano: 2, aceitunas: 30 },
+      americana: { salsa: 100, muzzarella: 250, panceta: 60, huevo: 1 },
+      roquefort: { muzzarella: 200, roquefort: 100 },
+      cuatro_quesos: { muzzarella: 150, roquefort: 60, parmesano: 40, provolone: 50 },
+      provolone: { muzzarella: 200, provolone: 120 },
+      alioli: { salsa: 80, muzzarella: 250, alioli: 30 },
+      acelga: { salsa: 80, muzzarella: 250, acelga: 100 },
+      napolitana: { salsa: 100, muzzarella: 250, tomate: 60, ajo: 5, oregano: 2 },
+      napolitana_con_jamon: { salsa: 100, muzzarella: 250, jamon: 100, tomate: 60, ajo: 5, oregano: 2 }
+    };
+
+    // Recetas EMPANADAS
+    const recetasEmpanada = {
+      carne: { carne: 100, cebolla: 30, ajo: 5, pimiento: 20, aceite_oliva: 10 },
+      pollo: { pollo: 100, cebolla: 30, ajo: 5, morron: 20, aceite_oliva: 10 },
+      roquefort_y_jamon: { roquefort: 30, jamon: 30, muzzarella: 50 },
+      humita: { choclo: 70, salsa_blanca: 40, queso: 50 },
+      jamon_muzzarella_y_huevo: { jamon: 50, muzzarella: 50, huevo: 1 },
+      napolitana: { tomate: 50, muzzarella: 50, jamon: 20, oregano: 2 }
+    };
+
+    // Fainá (solo 2 opciones: entera o porcion)
+    const recetasFaina = {
+      entera: { harinaGarbanzo: 300, agua: 400, aceite_oliva: 50, sal: 5 },
+      porcion: { harinaGarbanzo: 75, agua: 100, aceite_oliva: 12.5, sal: 1.25 }
+    };
+
+    let ventasDelDia = [];
+
+    const tipoProductoSelect = document.getElementById("tipoProducto");
+    const gustoSelect = document.getElementById("gusto");
+    const cantidadInput = document.getElementById("cantidad");
+    const listaEmpanadasCantidadDiv = document.getElementById("listaEmpanadasCantidad");
+    const listaVentas = document.getElementById("listaVentas");
+    const listaStock = document.getElementById("listaStock");
+    const reporteFinalDiv = document.getElementById("reporteFinal");
+    const cantidadContainer = document.getElementById("cantidadContainer");
+
+    // Cambia opciones de gusto según tipo seleccionado
+    function llenarSelectGustos() {
+      const tipo = tipoProductoSelect.value;
+      gustoSelect.innerHTML = "";
+
+      if (tipo === "pizza") {
+        for (const key in recetasPizza) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = key.replaceAll("_", " ");
+          gustoSelect.appendChild(opt);
+        }
+        cantidadContainer.style.display = "block";
+        listaEmpanadasCantidadDiv.style.display = "none";
+      } else if (tipo === "empanada") {
+        // Aquí para empanadas mostraremos inputs para surtido
+        cantidadContainer.style.display = "none";
+        listaEmpanadasCantidadDiv.style.display = "block";
+        listaEmpanadasCantidadDiv.innerHTML = "";
+
+        for (const key in recetasEmpanada) {
+          const div = document.createElement("div");
+          div.innerHTML = `
+            <label>${key.replaceAll("_", " ")}: </label>
+            <input type="number" min="0" value="0" data-empanada="${key}" style="width: 60px;" />
+          `;
+          listaEmpanadasCantidadDiv.appendChild(div);
+        }
+      } else if (tipo === "faina") {
+        for (const key in recetasFaina) {
+          const opt = document.createElement("option");
+          opt.value = key;
+          opt.textContent = key.charAt(0).toUpperCase() + key.slice(1);
+          gustoSelect.appendChild(opt);
+        }
+        cantidadContainer.style.display = "block";
+        listaEmpanadasCantidadDiv.style.display = "none";
+      }
+    }
+
+    function mostrarStock() {
+  listaStock.innerHTML = "";
+  for (const ingr in stock) {
+    const li = document.createElement("li");
+    li.textContent = `${ingr.replaceAll("_", " ")}: ${stock[ingr]} ${unidades[ingr] || ""}`;
+
+    if (stockMinimo[ingr] !== undefined && stock[ingr] < stockMinimo[ingr]) {
+      li.style.color = "red";
+      li.style.fontWeight = "bold";
+    }
+
+    listaStock.appendChild(li);
+  }
+
+  
+
+    }
+
+    // Calcula el consumo de ingredientes de una receta multiplicada por cantidad
+    function calcularConsumo(receta, cantidad) {
+      const consumo = {};
+      for (const ingr in receta) {
+        consumo[ingr] = (receta[ingr] || 0) * cantidad;
+      }
+      return consumo;
+    }
+
+    // Resta consumo al stock, retorna false si no hay suficiente stock
+    function actualizarStock(consumo) {
+      for (const ingr in consumo) {
+        if ((stock[ingr] ?? 0) < consumo[ingr]) {
+          return false; // stock insuficiente
+        }
+      }
+      for (const ingr in consumo) {
+        stock[ingr] -= consumo[ingr];
+      }
+      return true;
+    }
+
+    // Suma las recetas de masa y la receta del producto multiplicadas por cantidad
+    function obtenerConsumoTotal(tipo, gusto, cantidad) {
+      let consumoTotal = {};
+      // Masa
+      for (const ingr in recetaMasa) {
+        consumoTotal[ingr] = (recetaMasa[ingr] || 0) * cantidad;
+      }
+
+      // Ingredientes del gusto
+      let recetaGusto = {};
+      if (tipo === "pizza") recetaGusto = recetasPizza[gusto];
+      else if (tipo === "faina") recetaGusto = recetasFaina[gusto];
+      else if (tipo === "empanada") recetaGusto = recetasEmpanada[gusto];
+
+      for (const ingr in recetaGusto) {
+        consumoTotal[ingr] = (consumoTotal[ingr] || 0) + recetaGusto[ingr] * cantidad;
+      }
+      return consumoTotal;
+    }
+
+    // Registrar venta pizza o fainá
+    function registrarVentaSimple(tipo, gusto, cantidad) {
+      const consumoTotal = obtenerConsumoTotal(tipo, gusto, cantidad);
+      if (!actualizarStock(consumoTotal)) {
+        alert("No hay suficiente stock para esta venta.");
+        return;
+      }
+      ventasDelDia.push({ tipo, gusto, cantidad });
+      mostrarVentas();
+      mostrarStock();
+      alert("Venta registrada.");
+    }
+
+    // Registrar venta empanadas surtidas
+    function registrarVentaEmpanadas() {
+      const inputs = listaEmpanadasCantidadDiv.querySelectorAll("input[type=number]");
+      let totalCantidad = 0;
+      let consumoTotal = {};
+
+      for (const input of inputs) {
+        const gusto = input.dataset.empanada;
+        const cantidad = Number(input.value);
+        if (cantidad < 0 || isNaN(cantidad)) {
+          alert("Cantidad inválida en empanadas.");
+          return false;
+        }
+        if (cantidad === 0) continue;
+        totalCantidad += cantidad;
+
+        // Consumo para este gusto
+        let consumoGusto = obtenerConsumoTotal("empanada", gusto, cantidad);
+        for (const ingr in consumoGusto) {
+          consumoTotal[ingr] = (consumoTotal[ingr] || 0) + consumoGusto[ingr];
+        }
+      }
+
+      if (totalCantidad === 0) {
+        alert("Ingrese cantidades mayores a cero para empanadas.");
+        return false;
+      }
+
+      if (!actualizarStock(consumoTotal)) {
+        alert("No hay suficiente stock para estas empanadas.");
+        return false;
+      }
+
+      // Guardar ventas por gusto
+      for (const input of inputs) {
+        const gusto = input.dataset.empanada;
+        const cantidad = Number(input.value);
+        if (cantidad > 0) {
+          ventasDelDia.push({ tipo: "empanada", gusto, cantidad });
+        }
+      }
+      mostrarVentas();
+      mostrarStock();
+      alert("Venta de empanadas registrada.");
+      return true;
+    }
+
+    // Mostrar ventas en lista
+    function mostrarVentas() {
+      listaVentas.innerHTML = "";
+      for (const venta of ventasDelDia) {
+        const li = document.createElement("li");
+        li.textContent = `${venta.cantidad} x ${venta.gusto.replaceAll("_", " ")} (${venta.tipo})`;
+        listaVentas.appendChild(li);
+      }
+    }
+
+    // Mostrar reporte final con resumen
+    function mostrarReporteFinal() {
+      if (ventasDelDia.length === 0) {
+        alert("No hay ventas registradas.");
+        return;
+      }
+      let resumen = "Reporte final de ventas:\n\n";
+      const resumenVentas = {};
+
+      for (const v of ventasDelDia) {
+        const key = `${v.tipo} - ${v.gusto}`;
+        resumenVentas[key] = (resumenVentas[key] || 0) + v.cantidad;
+      }
+      for (const key in resumenVentas) {
+        resumen += `${resumenVentas[key]} x ${key}\n`;
+      }
+
+      resumen += "\nStock restante:\n";
+      for (const ingr in stock) {
+        resumen += `${ingr.replaceAll("_", " ")}: ${stock[ingr]} ${unidades[ingr] || ""}\n`;
+      }
+
+      reporteFinalDiv.textContent = resumen;
+
+      // Reiniciar todo para nuevo día
+      ventasDelDia = [];
+      mostrarVentas();
+      alert("Jornada cerrada y reporte generado.");
+    }
+
+    // Eventos
+    tipoProductoSelect.addEventListener("change", llenarSelectGustos);
+
+    document.getElementById("btnRegistrar").addEventListener("click", () => {
+      const tipo = tipoProductoSelect.value;
+      if (tipo === "empanada") {
+        registrarVentaEmpanadas();
+      } else {
+        const gusto = gustoSelect.value;
+        const cantidad = Number(cantidadInput.value);
+        if (cantidad < 1 || isNaN(cantidad)) {
+          alert("Ingrese una cantidad válida.");
+          return;
+        }
+        registrarVentaSimple(tipo, gusto, cantidad);
+      }
+    });
+
+    document.getElementById("btnReporteFinal").addEventListener("click", mostrarReporteFinal);
+
+    // Inicio
+    llenarSelectGustos();
+    mostrarStock();
+    mostrarVentas();
+  </script>
+</body>
+</html>
+
+
+
